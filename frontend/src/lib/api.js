@@ -4,10 +4,10 @@
 const BASE = ''
 
 /**
- * Send a captured rrweb session to the backend for "LLM" processing.
+ * Send a recorded rrweb session to the backend, which writes and saves the guide.
  * @param {Array} events - raw rrweb event payload
- * @param {object} meta  - optional metadata (expert name, task title, ...)
- * @returns {Promise<{procedure: {title: string, steps: string[]}, event_count: number}>}
+ * @param {object} meta  - who recorded it: { expert_id }
+ * @returns {Promise<{procedure: {title: string, steps: string[], label: string}, event_count: number, trust_level: string}>}
  */
 export async function processWorkflow(events, meta = {}) {
   const res = await fetch(`${BASE}/api/process-workflow`, {
@@ -16,8 +16,8 @@ export async function processWorkflow(events, meta = {}) {
     body: JSON.stringify({ events, meta }),
   })
   if (!res.ok) {
-    const detail = await res.text().catch(() => res.statusText)
-    throw new Error(`Backend error ${res.status}: ${detail}`)
+    const body = await res.json().catch(() => null)
+    throw new Error(typeof body?.detail === 'string' ? body.detail : `Backend error ${res.status}`)
   }
   return res.json()
 }

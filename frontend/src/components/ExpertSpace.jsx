@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { processWorkflow } from '../lib/api.js'
 
-export default function ExpertSpace({ onWorkflowCaptured }) {
+export default function ExpertSpace({ persona, onWorkflowCaptured }) {
   const [recording, setRecording] = useState(false)
   const [eventCount, setEventCount] = useState(0)
   const [status, setStatus] = useState(null) // 'sending' | 'done' | 'error'
@@ -72,9 +72,7 @@ export default function ExpertSpace({ onWorkflowCaptured }) {
     setStatus('sending')
     try {
       const data = await processWorkflow(eventsRef.current, {
-        expert: 'Jacob',
-        task: 'Master Data Opening — SFDR verification',
-        form,
+        expert_id: persona?.id,
       })
       setResult(data)
       setStatus('done')
@@ -233,9 +231,9 @@ export default function ExpertSpace({ onWorkflowCaptured }) {
           <div className="bg-white rounded-2xl border border-neutral-200/70 shadow-card p-5 flex items-center gap-3 text-sm text-neutral-600 animate-fade-in">
             <Loader2 size={18} className="animate-spin text-six shrink-0" />
             <span>
-              Parsing workflow with LLM…
+              Writing the guide…
               <span className="block text-xs text-neutral-400">
-                Turning {eventCount} events into a structured procedure
+                Reading {eventCount} recorded events
               </span>
             </span>
           </div>
@@ -245,7 +243,7 @@ export default function ExpertSpace({ onWorkflowCaptured }) {
           <div className="bg-red-50 border border-red-200 rounded-2xl p-5 text-sm text-red-700 flex gap-2 animate-fade-in">
             <AlertCircle size={18} className="shrink-0" />
             <div>
-              <p className="font-semibold">Could not reach backend</p>
+              <p className="font-semibold">Workflow not saved</p>
               <p className="text-xs mt-1">{errorMsg}</p>
             </div>
           </div>
@@ -255,11 +253,11 @@ export default function ExpertSpace({ onWorkflowCaptured }) {
           <div className="bg-white rounded-2xl border border-neutral-200/70 shadow-elevated p-5 animate-reveal">
             <div className="flex items-center gap-2 mb-1">
               <CheckCircle2 size={18} className="text-emerald-600" />
-              <span className="font-bold text-ink">Procedure generated</span>
+              <span className="font-bold text-ink">Guide saved</span>
             </div>
             <p className="text-sm font-semibold text-ink mt-2">{result.procedure.title}</p>
             <p className="text-[11px] text-neutral-400 mb-3">
-              Reconstructed from {result.event_count} captured events
+              From {result.event_count} recorded events. {result.procedure.label}
             </p>
             <ol className="space-y-2.5">
               {result.procedure.steps.map((s, i) => (
@@ -271,11 +269,14 @@ export default function ExpertSpace({ onWorkflowCaptured }) {
                 </li>
               ))}
             </ol>
-            {/* Close the loop: this captured knowledge is now retrievable by
-                employees in the Employee Space. */}
+            {/* Only a listed expert's guide is trusted enough to answer questions. */}
             <div className="mt-4 flex items-center gap-2 rounded-xl bg-six-light/70 border border-six/20 px-3 py-2.5 text-xs font-semibold text-six">
               <CheckCircle2 size={14} className="shrink-0" />
-              <span className="flex-1">Now retrievable by employees</span>
+              <span className="flex-1">
+                {result.trust_level === 'verified'
+                  ? 'Employees can now find this guide'
+                  : 'Saved as a draft. Record as an expert to use it in answers.'}
+              </span>
               <ArrowRight size={14} className="shrink-0" />
             </div>
           </div>
