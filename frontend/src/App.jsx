@@ -71,9 +71,11 @@ export default function App() {
   return (
     <div className="min-h-screen bg-canvas">
       <BackgroundShell>
-        <ExpertSpace onWorkflowCaptured={proc => setCapturedProcedures(prev => [proc, ...prev])} />
+        <ExpertSpace persona={persona} onWorkflowCaptured={proc => setCapturedProcedures(prev => [proc, ...prev])} />
       </BackgroundShell>
 
+      {/* rr-block: chats and pop-ups are not part of the recorded task. */}
+      <div className="rr-block">
       <FloatingWindow
         user={currentUser}
         onLogout={() => setCurrentUser(null)}
@@ -138,6 +140,7 @@ export default function App() {
           onGoToInbox={() => { setContactExpert(null); setInboxUnread(0) }}
         />
       )}
+      </div>
     </div>
   )
 }

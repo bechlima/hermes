@@ -6,6 +6,7 @@ const SOURCE_META = {
   document: { Icon: Landmark, label: 'Official Rulebook', cls: 'bg-neutral-100 text-neutral-600' },
   runbook: { Icon: UserCheck, label: 'Runbook', cls: 'bg-six-light text-six' },
   expert_note: { Icon: UserCheck, label: 'Expert Note', cls: 'bg-six-light text-six' },
+  captured_workflow: { Icon: UserCheck, label: 'Recorded Workflow', cls: 'bg-six-light text-six' },
 }
 
 export default function DocViewer({ cite, onClose }) {

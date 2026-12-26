@@ -19,6 +19,7 @@ const SOURCE_META = {
   expert_note:            { Icon: StickyNote,    label: 'Expert Note' },
   incident:               { Icon: AlertTriangle, label: 'Incident' },
   expert_resolution:      { Icon: Sparkles,      label: 'Expert Resolution' },
+  captured_workflow:      { Icon: ClipboardList, label: 'Recorded Workflow' },
 }
 const sourceMeta = (t) => SOURCE_META[t] ?? { Icon: FileText, label: 'Source' }
 
@@ -139,7 +140,7 @@ export default function GroundedAnswer({ data, onAsk, onCiteClick, onSelectExper
         <span className="grid h-4 w-4 place-items-center rounded-md bg-six">
           <span className="h-1 w-1 rounded-[1px] bg-white/90" />
         </span>
-        <span className="font-display text-[10px] font-bold uppercase tracking-widest text-ink">CorteX</span>
+        <span className="font-display text-[10px] font-bold uppercase tracking-widest text-ink">Hermes</span>
         <span className="text-[10px] text-neutral-400">knowledge assistant</span>
         <span className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ${conf.cls}`}>
           <Gauge size={10} /> {data.confidence}

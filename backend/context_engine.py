@@ -212,9 +212,16 @@ def _structured_chunks(query: str, domains: list[str]) -> list[dict[str, Any]]:
                 "updated_at": src.get("updated_at"),
                 "document": src.get("source_file"),
                 "originating_request_id": src.get("originating_request_id"),
+                "summary": src.get("summary"),
+                "steps": src.get("steps"),
+                "typed_values": src.get("typed_values"),
             }
         )
     return out
+
+
+def retrieve_structured(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    return _structured_chunks(plan["rewritten_query"], plan.get("target_domains", []))
 
 
 def retrieve_knowledge(plan: dict[str, Any]) -> list[dict[str, Any]]:
@@ -281,6 +288,8 @@ def rank_chunks(
                 process_fit = 12.0
             elif c.get("source_type") == "document":
                 process_fit = -5.0
+        if c.get("source_type") == "captured_workflow" and ks.guide_is_about(c, plan["original_query"]):
+            process_fit = 20.0  # the exact case was recorded: show it before general runbooks
 
         # Topical match to the *question only*, using high-precision signals:
         # title/tag overlap + the domain detected from the question. Raw content

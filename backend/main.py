@@ -2,9 +2,9 @@
 SIXsens backend.
 
 Two capabilities:
-  • /api/process-workflow — task mining. Receives an rrweb event payload
-    captured from an expert's workflow and "parses" it (a deterministic mock
-    standing in for an LLM) into a structured, step-by-step procedure.
+  • /api/process-workflow — task mining. Turns a recorded rrweb session into a
+    step-by-step guide (workflow_capture.py) and saves it in the knowledge
+    store, so /api/answer can find and cite it.
   • /api/ask — dual-context RAG. Retrieves official-rulebook + tacit-expert
     chunks (retrieval_engine.py), then has Claude synthesize a grounded,
     cited, step-by-step procedure (engine="rag"). Degrades gracefully: returns
@@ -27,7 +27,7 @@ try:  # load backend/.env (e.g. ANTHROPIC_API_KEY) if python-dotenv is present
 except ImportError:
     pass
 
-app = FastAPI(title="CorteX API", version="0.1.0")
+app = FastAPI(title="Hermes API", version="0.1.0")
 
 # Allow the Vite dev server to call us directly (in addition to the proxy).
 app.add_middleware(
@@ -48,11 +48,15 @@ class Procedure(BaseModel):
     title: str
     source: str
     steps: list[str]
+    method: str  # "claude" or "plain"
+    label: str   # says in words how the steps were written
 
 
 class WorkflowResponse(BaseModel):
     procedure: Procedure
     event_count: int
+    knowledge_id: str
+    trust_level: str
 
 
 class RetrievedChunk(BaseModel):
@@ -282,53 +286,6 @@ def _access_governance(
     }
 
 
-def _extract_inputs(events: list[Any]) -> list[str]:
-    """Pull human-readable input texts out of rrweb incremental snapshots."""
-    texts: list[str] = []
-    for ev in events:
-        if not isinstance(ev, dict) or ev.get("type") != 3:
-            continue
-        data = ev.get("data", {})
-        if data.get("source") == 5 and data.get("text"):  # 5 == Input
-            texts.append(str(data["text"]))
-    return texts
-
-
-def _summarize(payload: WorkflowPayload) -> Procedure:
-    """
-    Stand-in for an LLM. In production this prompt-engineers the rrweb trace
-    plus the DOM snapshot into a clean SOP. Here we synthesize a sensible
-    procedure, biased by any form metadata the frontend sent along.
-    """
-    form = payload.meta.get("form", {}) if isinstance(payload.meta, dict) else {}
-    isin = form.get("isin") or "AT0000828553"
-    counterparty = form.get("counterparty") or "Alpen Privatbank"
-    article = form.get("sfdrArticle") or "Article 8"
-    regulatory = form.get("regulatoryBased") or "Yes"
-    expert = payload.meta.get("expert", "the expert")
-
-    captured_inputs = _extract_inputs(payload.events)
-    input_note = (
-        f" (captured live values: {', '.join(captured_inputs[:3])})"
-        if captured_inputs
-        else ""
-    )
-
-    steps = [
-        f"Open the Master Data Opening screen and search for the counterparty \"{counterparty}\".",
-        f"Enter the instrument ISIN {isin} in the ISIN field{input_note}.",
-        f"Open the ESG Data panel and set the SFDR classification to {article}.",
-        f"Verify that \"Regulatory Based\" is set to {regulatory} to confirm a regulated data source.",
-        "Cross-check the PAI indicators are populated, then mark the record as Verified and save.",
-    ]
-
-    return Procedure(
-        title=f"Verify SFDR data for {counterparty}",
-        source=f"Reconstructed from {expert}'s captured workflow · Master Data Opening",
-        steps=steps,
-    )
-
-
 # ── LLM generation (RAG synthesis) ───────────────────────────────────────
 # The system prompt is the tuned, stable instruction set — this is the lever
 # we actually have for quality (Claude has no API-side weight fine-tuning).
@@ -337,7 +294,7 @@ def _summarize(payload: WorkflowPayload) -> Procedure:
 GENERATION_MODEL = "claude-opus-4-8"
 
 SIXSENS_SYSTEM_PROMPT = """\
-You are CorteX, a compliance assistant for SIX (the Swiss financial-market \
+You are Hermes, a compliance assistant for SIX (the Swiss financial-market \
 infrastructure: reference data, ESG/regulatory data, securities services). \
 Your user is a junior compliance officer who needs to complete a concrete task \
 correctly and defensibly. You answer by turning retrieved knowledge into a \
@@ -622,9 +579,22 @@ def serve_highlighted_document_page(filename: str, page: int, source_id: str):
 
 @app.post("/api/process-workflow", response_model=WorkflowResponse)
 def process_workflow(payload: WorkflowPayload) -> WorkflowResponse:
-    """Mock-process a captured rrweb session into a structured procedure."""
-    procedure = _summarize(payload)
-    return WorkflowResponse(procedure=procedure, event_count=len(payload.events))
+    """Turn a recorded rrweb session into a guide and save it as knowledge."""
+    import knowledge_store as ks
+    import workflow_capture as wc
+
+    try:
+        guide = wc.write_guide(payload.events, GENERATION_MODEL)
+    except wc.EmptyRecording as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    item = ks.save_captured_guide(guide, payload.meta.get("expert_id"))
+    return WorkflowResponse(
+        procedure=Procedure(title=item["title"], source=item["summary"], steps=item["steps"],
+                            method=guide["method"], label=guide["label"]),
+        event_count=len(payload.events),
+        knowledge_id=item["id"],
+        trust_level=item["trust_level"],
+    )
 
 
 @app.post("/api/ask", response_model=AskResponse)
@@ -757,7 +727,7 @@ class _GroundedDraft(BaseModel):
 
 
 GROUNDED_SYSTEM_PROMPT = """\
-You are CorteX, an enterprise knowledge assistant for SIX (Swiss financial-market \
+You are Hermes, an enterprise knowledge assistant for SIX (Swiss financial-market \
 infrastructure). You answer a compliance officer's question using ONLY the \
 retrieved knowledge chunks provided, each labelled [n].
 
@@ -832,6 +802,11 @@ def _compose_grounded(question: str, ranked: list[dict[str, Any]],
             steps=[],
         )
     top = ranked[0]
+    if display_format == "step_by_step" and top.get("steps"):  # captured guide: keep its steps as saved
+        return _GroundedDraft(
+            answer=f"Based on \"{top['title']}\" [1]. {top.get('summary') or ''}".strip(),
+            steps=[AnswerStep(text=s, citations=[1]) for s in top["steps"]],
+        )
     if display_format == "step_by_step":
         sentences = [s.strip() for s in (top.get("content") or "").replace(";", ".").split(".")
                      if len(s.strip()) > 15][:6]
@@ -1314,7 +1289,7 @@ def _demo_grounded_response(req: AnswerRequest) -> GroundedAnswerResponse | None
         return response(
             answer=(
                 "This is non-trivial because the product combines structured-product coverage with ESG/SFDR attribute completeness. "
-                "CorteX cannot safely confirm coverage without an ISIN and without checking PAI attributes. Route this to the active Master Data SME for an extension assessment [1][2]."
+                "Hermes cannot safely confirm coverage without an ISIN and without checking PAI attributes. Route this to the active Master Data SME for an extension assessment [1][2]."
             ),
             display_format="escalation_needed",
             docs=[onboarding, pai_note],
@@ -1344,7 +1319,7 @@ def _demo_grounded_response(req: AnswerRequest) -> GroundedAnswerResponse | None
         return response(
             answer=(
                 "I do not have verified company documentation, a current employee-directory match, or a logged expert resolution for Project Helios Alpha or Maria Novik. "
-                "To avoid inventing information, CorteX cannot answer this from the available SIX knowledge base."
+                "To avoid inventing information, Hermes cannot answer this from the available SIX knowledge base."
             ),
             display_format="zero_knowledge",
             docs=[],
@@ -1434,7 +1409,7 @@ def _glossary_response(req: AnswerRequest) -> GroundedAnswerResponse | None:
         f"{item['label']} definition",
         None,
         item["quote"],
-        "CorteX glossary",
+        "Hermes glossary",
         department="Reference Data Services",
         trust_level="verified",
     )
@@ -1446,7 +1421,7 @@ def _glossary_response(req: AnswerRequest) -> GroundedAnswerResponse | None:
         display_format="direct_answer",
         steps=[],
         confidence="high",
-        confidence_reason="Answered from the built-in CorteX glossary for common financial-market terminology.",
+        confidence_reason="Answered from the built-in Hermes glossary for common financial-market terminology.",
         confidence_score=0.95,
         confidence_threshold=0.6,
         context_used={
@@ -1481,6 +1456,17 @@ def _glossary_response(req: AnswerRequest) -> GroundedAnswerResponse | None:
 
 # ── Knowledge & context engine routes (specs 09 / 10 / 11) ───────────────
 
+def _captured_guide_matches(plan: dict[str, Any], context: dict[str, Any]) -> bool:
+    """True when a guide recorded for this very case is strong enough evidence alone."""
+    import context_engine as ce
+    import escalation as esc
+    import knowledge_store as ks
+
+    ranked = ce.rank_chunks(ce.retrieve_structured(plan), plan, context)
+    guides = [c for c in ranked if ks.guide_is_about(c, plan["original_query"])]
+    return bool(guides) and not esc.score_confidence(guides[:1], plan)["below_threshold"]
+
+
 @app.post("/api/answer", response_model=GroundedAnswerResponse)
 def answer(req: AnswerRequest) -> GroundedAnswerResponse:
     try:
@@ -1499,11 +1485,12 @@ def answer(req: AnswerRequest) -> GroundedAnswerResponse:
     if glossary is not None:
         return glossary
 
-    demo = _demo_grounded_response(req)
+    plan = ce.plan_query(req.question, context)
+
+    # The canned demo answers stay, but never in front of a real recorded guide.
+    demo = None if _captured_guide_matches(plan, context) else _demo_grounded_response(req)
     if demo is not None:
         return demo
-
-    plan = ce.plan_query(req.question, context)
 
     if plan.get("detected_intent") == "employee_search":
         import knowledge_store as ks
@@ -1571,7 +1558,7 @@ def answer(req: AnswerRequest) -> GroundedAnswerResponse:
                 "I don't have any verified company documentation, employee "
                 "directory record, or logged expert resolution regarding this "
                 "topic. To prevent inaccurate information, I cannot provide an "
-                "answer from CorteX. Please verify the subject or submit a "
+                "answer from Hermes. Please verify the subject or submit a "
                 "general inquiry."
             ),
             steps=[],

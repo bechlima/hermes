@@ -52,7 +52,7 @@ export default function MessageInbox({ persona, refreshSignal }) {
           <Centered>
             <Inbox size={28} className="text-neutral-300" />
             <p className="font-display text-sm font-bold text-ink">No expert replies yet</p>
-            <p className="max-w-[260px] text-xs text-neutral-400">When CorteX routes a question to an expert, the answer will appear here once resolved.</p>
+            <p className="max-w-[260px] text-xs text-neutral-400">When Hermes routes a question to an expert, the answer will appear here once resolved.</p>
           </Centered>
         ) : (
           <ul className="divide-y divide-neutral-100">
@@ -107,7 +107,7 @@ function MessageRow({ request }) {
             )}
             {request.status === 'converted_to_knowledge' && (
               <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-six/20 bg-six-light/70 px-2.5 py-1.5 text-[10px] font-semibold text-six">
-                <Sparkles size={12} /> Saved to Library as reusable CorteX knowledge
+                <Sparkles size={12} /> Saved to Library as reusable Hermes knowledge
               </div>
             )}
           </div>

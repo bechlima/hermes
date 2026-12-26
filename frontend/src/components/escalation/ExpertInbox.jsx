@@ -68,7 +68,7 @@ export default function ExpertInbox({ persona, refreshSignal, onChanged }) {
           <Centered>
             <Inbox size={28} className="text-neutral-300" />
             <p className="font-display text-sm font-bold text-ink">Inbox is empty</p>
-            <p className="max-w-[240px] text-xs text-neutral-400">When CorteX escalates a question to {persona?.name ?? 'this expert'}, the request lands here.</p>
+            <p className="max-w-[240px] text-xs text-neutral-400">When Hermes escalates a question to {persona?.name ?? 'this expert'}, the request lands here.</p>
           </Centered>
         ) : (
           <ul className="divide-y divide-neutral-100">
