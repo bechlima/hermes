@@ -1,8 +1,8 @@
-# Atlas: AI Workflow Assistant
+# Hermes: AI Workflow Assistant
 
 A desktop assistant that keeps institutional knowledge from walking out the door. It records how experts do their work, answers colleagues' questions with cited sources, and admits when it doesn't know, routing those cases to the right expert instead of guessing.
 
-Built at **START Hack Zurich 2026** for the SIX Financial Information case (some screens and code still use the earlier names *CorteX* and *SIXsens*). It's a team project; the original team repository is [kaspro-coder/six_start](https://github.com/kaspro-coder/six_start).
+Built at **START Hack Zurich 2026** for the SIX Financial Information case (originally called *CorteX*; parts of the code still use the earlier name *SIXsens*). It's a team project; the original team repository is [kaspro-coder/six_start](https://github.com/kaspro-coder/six_start).
 
 ## Features
 - **Grounded answers with citations:** retrieval-augmented generation over official rulebooks (PDF) and tacit expert notes (DOCX), with inline citations that open the cited page with the passage highlighted.

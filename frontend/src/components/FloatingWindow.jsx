@@ -119,7 +119,7 @@ export default function FloatingWindow({ children, tabBadges = {}, user, onLogou
           <button
             className="no-drag relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-six text-white shadow-six-glow transition-transform hover:scale-105 active:scale-95"
             onClick={handleRestore}
-            title="Open CorteX"
+            title="Open Hermes"
             type="button"
           >
             <span className="h-3.5 w-3.5 rounded-[5px] bg-white/90" />

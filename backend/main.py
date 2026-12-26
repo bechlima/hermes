@@ -27,7 +27,7 @@ try:  # load backend/.env (e.g. ANTHROPIC_API_KEY) if python-dotenv is present
 except ImportError:
     pass
 
-app = FastAPI(title="CorteX API", version="0.1.0")
+app = FastAPI(title="Hermes API", version="0.1.0")
 
 # Allow the Vite dev server to call us directly (in addition to the proxy).
 app.add_middleware(
@@ -294,7 +294,7 @@ def _access_governance(
 GENERATION_MODEL = "claude-opus-4-8"
 
 SIXSENS_SYSTEM_PROMPT = """\
-You are CorteX, a compliance assistant for SIX (the Swiss financial-market \
+You are Hermes, a compliance assistant for SIX (the Swiss financial-market \
 infrastructure: reference data, ESG/regulatory data, securities services). \
 Your user is a junior compliance officer who needs to complete a concrete task \
 correctly and defensibly. You answer by turning retrieved knowledge into a \
@@ -727,7 +727,7 @@ class _GroundedDraft(BaseModel):
 
 
 GROUNDED_SYSTEM_PROMPT = """\
-You are CorteX, an enterprise knowledge assistant for SIX (Swiss financial-market \
+You are Hermes, an enterprise knowledge assistant for SIX (Swiss financial-market \
 infrastructure). You answer a compliance officer's question using ONLY the \
 retrieved knowledge chunks provided, each labelled [n].
 
@@ -1289,7 +1289,7 @@ def _demo_grounded_response(req: AnswerRequest) -> GroundedAnswerResponse | None
         return response(
             answer=(
                 "This is non-trivial because the product combines structured-product coverage with ESG/SFDR attribute completeness. "
-                "CorteX cannot safely confirm coverage without an ISIN and without checking PAI attributes. Route this to the active Master Data SME for an extension assessment [1][2]."
+                "Hermes cannot safely confirm coverage without an ISIN and without checking PAI attributes. Route this to the active Master Data SME for an extension assessment [1][2]."
             ),
             display_format="escalation_needed",
             docs=[onboarding, pai_note],
@@ -1319,7 +1319,7 @@ def _demo_grounded_response(req: AnswerRequest) -> GroundedAnswerResponse | None
         return response(
             answer=(
                 "I do not have verified company documentation, a current employee-directory match, or a logged expert resolution for Project Helios Alpha or Maria Novik. "
-                "To avoid inventing information, CorteX cannot answer this from the available SIX knowledge base."
+                "To avoid inventing information, Hermes cannot answer this from the available SIX knowledge base."
             ),
             display_format="zero_knowledge",
             docs=[],
@@ -1409,7 +1409,7 @@ def _glossary_response(req: AnswerRequest) -> GroundedAnswerResponse | None:
         f"{item['label']} definition",
         None,
         item["quote"],
-        "CorteX glossary",
+        "Hermes glossary",
         department="Reference Data Services",
         trust_level="verified",
     )
@@ -1421,7 +1421,7 @@ def _glossary_response(req: AnswerRequest) -> GroundedAnswerResponse | None:
         display_format="direct_answer",
         steps=[],
         confidence="high",
-        confidence_reason="Answered from the built-in CorteX glossary for common financial-market terminology.",
+        confidence_reason="Answered from the built-in Hermes glossary for common financial-market terminology.",
         confidence_score=0.95,
         confidence_threshold=0.6,
         context_used={
@@ -1558,7 +1558,7 @@ def answer(req: AnswerRequest) -> GroundedAnswerResponse:
                 "I don't have any verified company documentation, employee "
                 "directory record, or logged expert resolution regarding this "
                 "topic. To prevent inaccurate information, I cannot provide an "
-                "answer from CorteX. Please verify the subject or submit a "
+                "answer from Hermes. Please verify the subject or submit a "
                 "general inquiry."
             ),
             steps=[],

@@ -114,7 +114,7 @@ export default function ProfilePane({ persona, sessions = [], onOpenDiscussion }
       : CURRENT_USER.email,
     employeeId: persona.id,
     bio: persona.type === 'expert'
-      ? `${persona.fullName ?? persona.name} is a domain expert in ${persona.department}, available to resolve routed CorteX knowledge requests and convert answers into reusable company knowledge.`
+      ? `${persona.fullName ?? persona.name} is a domain expert in ${persona.department}, available to resolve routed Hermes knowledge requests and convert answers into reusable company knowledge.`
       : CURRENT_USER.bio,
     expertise: persona.type === 'expert'
       ? ['Expert resolution', 'Reusable knowledge', persona.department]

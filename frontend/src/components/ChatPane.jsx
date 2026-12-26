@@ -67,7 +67,7 @@ function isHardcodedDemoAnswer(answer) {
 
 const GREETING = {
   role: 'assistant', kind: 'text',
-  content: "Guten Tag, Cosmina. I'm CorteX. Ask me how to complete a task and I'll walk you through it using procedures captured from our experts.",
+  content: "Guten Tag, Cosmina. I'm Hermes. Ask me how to complete a task and I'll walk you through it using procedures captured from our experts.",
 }
 
 export default function ChatPane({ persona, capturedProcedures = [], initialMessages, onMessagesChange, onSelectExpert, onRequestCreated, onGoToInbox }) {
@@ -254,7 +254,7 @@ export default function ChatPane({ persona, capturedProcedures = [], initialMess
         role: 'assistant',
         kind: 'text',
         content: next
-          ? 'Demo state updated: Jacob is now marked as former employee. CorteX will keep his retained knowledge but route live help to active alternatives.'
+          ? 'Demo state updated: Jacob is now marked as former employee. Hermes will keep his retained knowledge but route live help to active alternatives.'
           : 'Demo state updated: Jacob is active again in the employee directory.',
       }])
     } catch {
@@ -615,7 +615,7 @@ function AgentAnswer({ data, onAsk, onCiteClick, onSelectExpert }) {
         <span className="grid h-4 w-4 place-items-center rounded-md bg-six">
           <span className="h-1 w-1 rounded-[1px] bg-white/90" />
         </span>
-        <span className="font-display text-[10px] font-bold uppercase tracking-widest text-ink">CorteX</span>
+        <span className="font-display text-[10px] font-bold uppercase tracking-widest text-ink">Hermes</span>
         <span className="text-[10px] text-neutral-400">compliance assistant</span>
       </div>
       {lead && (
@@ -686,7 +686,7 @@ function RagAnswer({ data, onAsk, onCiteClick }) {
         <span className="grid h-4 w-4 place-items-center rounded-md bg-six">
           <span className="h-1 w-1 rounded-[1px] bg-white/90" />
         </span>
-        <span className="font-display text-[10px] font-bold uppercase tracking-widest text-ink">CorteX</span>
+        <span className="font-display text-[10px] font-bold uppercase tracking-widest text-ink">Hermes</span>
         <span className="text-[10px] text-neutral-400">grounded answer</span>
       </div>
       <p className="font-display font-bold text-sm text-ink">{a.title}</p>
