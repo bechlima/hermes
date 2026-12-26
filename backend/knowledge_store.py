@@ -466,6 +466,7 @@ TYPE_PRIORITY = {
     "runbook": 1.0,
     "policy": 0.95,
     "expert_resolution": 0.95,
+    "captured_workflow": 0.95,
     "resolved_question": 0.85,
     "expert_note": 0.8,
     "incident": 0.6,
@@ -776,6 +777,45 @@ def resolve_request(request_id: str, resolution: dict[str, Any]) -> dict[str, An
             _add_resolution_to_chroma(knowledge_item, expert, now)
 
     return {"request": request, "knowledge_item": knowledge_item}
+
+
+def guide_is_about(source: dict[str, Any], question: str) -> bool:
+    """True when the question names something typed in this recording, such as the
+    client. A guide recorded for one client must not answer for another."""
+    asked = _tokens(question)
+    return any(_tokens(v) and _tokens(v) <= asked for v in source.get("typed_values") or [])
+
+
+def save_captured_guide(guide: dict[str, Any], expert_id: str | None) -> dict[str, Any]:
+    """Save a recorded guide next to the expert resolutions, so the same search
+    finds it and it survives a restart. It is "verified" only when a listed
+    expert recorded it; anyone else's recording is a draft."""
+    now = _now_iso()
+    expert = EXPERTS_BY_ID.get(expert_id or "")
+    summary = f"Recorded by {expert['expert_name'] if expert else 'an employee'}. {guide['label']}"
+    steps = "\n".join(f"{i}. {s}" for i, s in enumerate(guide["steps"], start=1))
+    item = {
+        "id": f"kn_{uuid.uuid4().hex[:8]}",
+        "type": "captured_workflow",
+        "title": guide["title"],
+        "summary": summary,
+        "content": f"{summary}\n\n{steps}",
+        "steps": guide["steps"],
+        "department": expert["department"] if expert else "SIX",
+        "owner_expert_ids": [expert_id] if expert else [],
+        "domains": detect_domains(" ".join([guide["title"], *guide["tags"]])),
+        "tags": guide["tags"],
+        "typed_values": guide["typed_values"],
+        "trust_level": "verified" if expert else "draft",
+        "updated_at": now,
+        "created_at": now,
+        "originating_request_id": None,
+        "source_file": None,
+        "related_documents": [],
+    }
+    with _lock:
+        _write_json(PERSISTED_FILE, [item, *load_persisted_knowledge()])
+    return item
 
 
 def _add_resolution_to_chroma(
