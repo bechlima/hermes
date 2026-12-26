@@ -19,6 +19,7 @@ const SOURCE_META = {
   expert_note:            { Icon: StickyNote,    label: 'Expert Note' },
   incident:               { Icon: AlertTriangle, label: 'Incident' },
   expert_resolution:      { Icon: Sparkles,      label: 'Expert Resolution' },
+  captured_workflow:      { Icon: ClipboardList, label: 'Recorded Workflow' },
 }
 const sourceMeta = (t) => SOURCE_META[t] ?? { Icon: FileText, label: 'Source' }
 
